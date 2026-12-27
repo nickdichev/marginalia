@@ -1,11 +1,22 @@
 # marginalia
 
+> [!WARNING]
+> **This is personal, vibecoded software.** It's public only so I can
+> `nix run` it across my own machines. It's not supported, may change or break
+> without notice, and I'm not taking contributions (issues or PRs). You're
+> welcome to fork it and adjust it however you like.
+
 Serve markdown docs with highlighted code, [Pele](https://pele.run)-rendered
 mermaid, and line-anchored comment threads, on your tailnet.
 
+## How I use it
+
+I point it at plan/design docs an agent wrote, read them on any device on my
+tailnet, leave comments inline, then hand the comments back to the agent.
+
 ```sh
-nix run github:<you>/marginalia -- docs/plans/*.md        # or a dir, or a list file
-nix profile install .#                                    # then just `marginalia ...`
+nix run github:nickdichev/marginalia -- docs/plans/*.md   # or a dir, or a list file
+marginalia comments docs/plans/foo.md                     # dump open threads for an agent
 ```
 
 - A list file can be pasted straight in: `1. Imports: /path/to/plan.md` per line;
@@ -17,7 +28,7 @@ nix profile install .#                                    # then just `marginali
   absolute path, so checkouts stay clean. Tailnet users are named from
   `Tailscale-User-Name`.
 - Select text, or hover a block and click **+**, to comment. Files reload live.
-- `marginalia comments plan.md` (or the **Copy comments** button) prints open
-  threads as `path:line` + quote markdown, ready to hand to an agent.
+- `marginalia comments` (or the **Copy comments** button) prints open threads
+  as `path:line` + quote markdown.
 
 Dev: `nix develop` (vendors pele.js into `web/lib/`), then `go run . <paths>`.
