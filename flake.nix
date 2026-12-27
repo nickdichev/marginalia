@@ -31,7 +31,7 @@
           postInstall = ''
             wrapProgram $out/bin/marginalia --suffix PATH : ${pkgs.lib.makeBinPath [ pkgs.tailscale ]}
           '';
-          meta.mainProgram = "marginalia";
+          meta = { mainProgram = "marginalia"; license = pkgs.lib.licenses.mit; };
         };
         default = marginalia;
       });
