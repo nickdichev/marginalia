@@ -9,6 +9,15 @@
 Serve markdown docs with highlighted code, [Pele](https://pele.run)-rendered
 mermaid, and line-anchored comment threads, on your tailnet.
 
+![marginalia showing a plan doc with a mermaid diagram and comment threads](docs/screenshot-light.png)
+
+<details>
+<summary>Dark mode</summary>
+
+![marginalia in dark mode with highlighted code and comment threads](docs/screenshot-dark.png)
+
+</details>
+
 ## How I use it
 
 I point it at plan/design docs an agent wrote, read them on any device on my
