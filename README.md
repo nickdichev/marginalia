@@ -112,3 +112,7 @@ go run . <paths>     # or: nix build && ./result/bin/marginalia <paths>
 ```
 
 If Go dependencies change, update `vendorHash` in `flake.nix`.
+
+## License
+
+[MIT](LICENSE)
