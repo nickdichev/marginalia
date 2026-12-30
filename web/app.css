@@ -129,9 +129,28 @@ main { min-width: 0; padding: 32px 48px 120px; position: relative; }
 .doc-card .meta { grid-row: 1 / span 3; grid-column: 2; text-align: right; font-size: 12.5px; color: var(--muted); white-space: nowrap; }
 .pill { display: inline-block; padding: 1px 8px; border-radius: 99px; background: var(--mark-soft); color: var(--mark); font-weight: 600; font-size: 12px; }
 .pill.dim { background: var(--surface-2); color: var(--muted); }
+.index-head { display: flex; align-items: center; gap: 12px; }
+.index-head h1 { flex: 1; }
+.select-bar {
+  position: sticky; top: 60px; z-index: 5; display: flex; align-items: center; gap: 8px;
+  margin: -12px 0 12px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 10px;
+  background: var(--surface); box-shadow: var(--shadow); font-size: 14px;
+}
+.select-bar .check { display: flex; align-items: center; gap: 8px; cursor: pointer; color: var(--muted); }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn.danger:not(.ghost):not(:disabled) { border-color: color-mix(in srgb, var(--danger) 45%, var(--border)); }
+.doc-list.selecting .doc-card { grid-template-columns: auto 1fr auto; cursor: pointer; user-select: none; }
+.doc-list.selecting .doc-card:hover { transform: none; }
+.doc-list.selecting .doc-card .pick { grid-row: 1 / span 3; grid-column: 1; margin: 4px 2px 0 0; pointer-events: none; }
+.doc-list.selecting .doc-card .p { grid-column: 2; }
+.doc-list.selecting .doc-card .meta { grid-column: 3; }
+.doc-card.selected { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 7%, var(--surface)); }
+input[type="checkbox"] { accent-color: var(--accent); width: 16px; height: 16px; }
 
 /* ---------- document ---------- */
 .doc-wrap { max-width: 800px; margin: 0 auto; }
+.doc-head .path-row { display: flex; align-items: flex-start; gap: 12px; }
+.doc-head .path-row .path { flex: 1; }
 .doc-head .path { font: 12.5px/1.4 var(--mono); color: var(--faint); overflow-wrap: anywhere; cursor: copy; }
 .frontmatter { margin: 14px 0 0; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); font-size: 13.5px; }
 .frontmatter summary { padding: 8px 14px; color: var(--muted); cursor: pointer; }
@@ -315,5 +334,7 @@ textarea.input:focus { outline: 2px solid var(--mark-soft); border-color: var(--
   #copy-comments, .crumb { display: none; }
   .doc-card { grid-template-columns: 1fr; }
   .doc-card .meta { grid-row: auto; grid-column: 1; text-align: left; }
+  .doc-list.selecting .doc-card { grid-template-columns: auto 1fr; }
+  .doc-list.selecting .doc-card .meta { grid-column: 2; }
   .gutter-add { display: none; }
 }
