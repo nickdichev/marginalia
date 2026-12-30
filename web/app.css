@@ -258,9 +258,9 @@ input[type="checkbox"] { accent-color: var(--accent); width: 16px; height: 16px;
   border-left: 1px solid var(--border); background: color-mix(in srgb, var(--surface-2) 35%, var(--bg));
   padding: 16px 14px 60px; font-size: 14px;
 }
-.rail-head { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
-.rail-head h3 { margin: 0; font-size: 14px; }
-.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; margin-left: auto; }
+.rail-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.rail-head h3 { flex: 1; margin: 0; font-size: 14px; }
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; margin-bottom: 12px; }
 .seg button { border: 0; background: transparent; padding: 3px 9px; font-size: 12.5px; color: var(--muted); }
 .seg button.on { background: var(--surface); color: var(--fg); font-weight: 600; }
 .rail .empty { color: var(--faint); font-size: 13.5px; padding: 18px 4px; line-height: 1.5; }
@@ -331,7 +331,7 @@ textarea.input:focus { outline: 2px solid var(--mark-soft); border-color: var(--
   main { padding: 20px 16px 120px; }
   .markdown { font-size: 16px; }
   .topbar { gap: 6px; padding: 0 10px; }
-  #copy-comments, .crumb { display: none; }
+  .crumb { display: none; }
   .doc-card { grid-template-columns: 1fr; }
   .doc-card .meta { grid-row: auto; grid-column: 1; text-align: left; }
   .doc-list.selecting .doc-card { grid-template-columns: auto 1fr; }

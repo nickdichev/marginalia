@@ -115,7 +115,7 @@ async function showIndex() {
   S.threads = [];
   layout.className = 'layout index';
   $('#crumb').textContent = '';
-  for (const id of ['view-toggle', 'copy-comments', 'rail-toggle']) $('#' + id).hidden = true;
+  for (const id of ['view-toggle', 'rail-toggle']) $('#' + id).hidden = true;
   rail.hidden = true;
   document.title = 'Marginalia';
   S.selecting = false;
@@ -213,7 +213,7 @@ async function openDoc(id, { keepScroll = false } = {}) {
   layout.className = 'layout';
   $('#crumb').textContent = d.label || d.title;
   document.title = `${d.title} · marginalia`;
-  for (const id of ['view-toggle', 'copy-comments', 'rail-toggle']) $('#' + id).hidden = false;
+  for (const id of ['view-toggle', 'rail-toggle']) $('#' + id).hidden = false;
   $('#view-toggle').textContent = S.view === 'source' ? 'Rendered' : 'Source';
   applyRail();
 
@@ -478,10 +478,11 @@ function renderRail() {
     : '';
 
   rail.innerHTML = `<div class="rail-head"><h3>Comments</h3>
-      <div class="seg">${['open', 'resolved', 'all']
-        .map((f) => `<button data-filter="${f}" class="${S.filter === f ? 'on' : ''}">${f[0].toUpperCase() + f.slice(1)} ${counts[f]}</button>`)
-        .join('')}</div>
+      <button class="btn small ghost" data-act="copy-comments" ${open.length ? '' : 'disabled'} title="Copy open comments as markdown (agent-ready)">Copy open</button>
       ${narrow() ? '<button class="icon-btn" data-act="close-rail" aria-label="Close">✕</button>' : ''}</div>
+    <div class="seg">${['open', 'resolved', 'all']
+      .map((f) => `<button data-filter="${f}" class="${S.filter === f ? 'on' : ''}">${f[0].toUpperCase() + f.slice(1)} ${counts[f]}</button>`)
+      .join('')}</div>
     ${composer}${cards}${empty}`;
 
   for (const ta of $$('textarea[data-draft]', rail)) if (drafts[ta.dataset.draft]) ta.value = drafts[ta.dataset.draft];
@@ -531,6 +532,9 @@ rail.addEventListener('click', async (e) => {
     return;
   }
   switch (act) {
+    case 'copy-comments':
+      copyComments();
+      break;
     case 'close-rail':
       setRail(false);
       break;
@@ -773,11 +777,11 @@ $('#view-toggle').addEventListener('click', async () => {
   $('#view-toggle').textContent = S.view === 'source' ? 'Rendered' : 'Source';
   await renderBody();
 });
-$('#copy-comments').addEventListener('click', async () => {
+async function copyComments() {
   const md = await api(`/api/docs/${encodeURIComponent(S.doc.id)}/comments.md`);
   if (!md.trim()) return toast('No open comments');
   copy(md, `Copied ${S.threads.filter((t) => !t.resolved).length} open thread(s) as markdown`);
-});
+}
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && !e.target.closest('textarea')) {
     selBtn.hidden = true;
