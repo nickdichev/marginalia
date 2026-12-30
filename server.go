@@ -49,6 +49,7 @@ func (s *Server) Handler() http.Handler {
 	})
 	mux.HandleFunc("GET /api/docs", s.listDocs)
 	mux.HandleFunc("GET /api/docs/{id}", s.getDoc)
+	mux.HandleFunc("DELETE /api/docs", s.deleteDocs)
 	mux.HandleFunc("GET /api/docs/{id}/raw", s.withDoc(func(w http.ResponseWriter, r *http.Request, d Doc) {
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		http.ServeFile(w, r, d.Path)
@@ -245,6 +246,44 @@ func (s *Server) patchThread(w http.ResponseWriter, r *http.Request) {
 		}
 		return nil
 	})
+}
+
+// deleteDocs removes served docs from disk, along with their comments. Docs
+// are named by library ID, so only files marginalia is serving can be removed.
+// DELETE is never a simple cross-origin request, so browsers preflight it.
+func (s *Server) deleteDocs(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		IDs []string `json:"ids"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&in); err != nil || len(in.IDs) == 0 {
+		httpErr(w, errors.New("need ids"), 400)
+		return
+	}
+	deleted, errs := []string{}, []string{}
+	for _, id := range in.IDs {
+		d, ok := s.lib.Get(id)
+		if !ok {
+			errs = append(errs, id+": not found")
+			continue
+		}
+		if err := os.Remove(d.Path); err != nil && !errors.Is(err, os.ErrNotExist) {
+			errs = append(errs, id+": "+err.Error())
+			continue
+		}
+		if err := s.store.Delete(d.Path); err != nil {
+			errs = append(errs, id+": comments: "+err.Error())
+		}
+		deleted = append(deleted, id)
+	}
+	if len(deleted) > 0 {
+		s.lib.Scan()
+		s.broadcast("docs")
+	}
+	if len(deleted) == 0 {
+		httpErr(w, errors.New(strings.Join(errs, "; ")), 400)
+		return
+	}
+	writeJSON(w, map[string][]string{"deleted": deleted, "errors": errs})
 }
 
 func (s *Server) deleteThread(w http.ResponseWriter, r *http.Request) {

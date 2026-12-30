@@ -27,6 +27,9 @@ const S = {
   railOpen: !narrow(),
   selection: null,
   hoverBlock: null,
+  selecting: false, // index bulk-select mode
+  selected: new Set(),
+  lastPick: null, // last toggled doc id, for shift-click ranges
 };
 
 async function api(path, opts = {}) {
@@ -115,24 +118,69 @@ async function showIndex() {
   for (const id of ['view-toggle', 'copy-comments', 'rail-toggle']) $('#' + id).hidden = true;
   rail.hidden = true;
   document.title = 'Marginalia';
+  S.selecting = false;
+  S.selected.clear();
   S.docs = await api('/api/docs');
   renderIndex();
 }
 
 function renderIndex() {
   const open = S.docs.reduce((n, d) => n + d.open, 0);
+  const ids = new Set(S.docs.map((d) => d.id));
+  for (const id of S.selected) if (!ids.has(id)) S.selected.delete(id);
+  const n = S.selected.size;
+  const all = n === S.docs.length && n > 0;
+  const tools = !S.docs.length
+    ? ''
+    : S.selecting
+      ? `<div class="select-bar"><label class="check"><input type="checkbox" data-act="select-all" ${all ? 'checked' : ''}> ${n} selected</label>
+          <span class="spacer"></span>
+          <button class="btn small ghost" data-act="select-cancel">Cancel</button>
+          <button class="btn small danger" data-act="select-delete" ${n ? '' : 'disabled'}>Delete${n ? ` ${n}` : ''}</button></div>`
+      : `<button class="btn small ghost" data-act="select-start">Select</button>`;
   main.innerHTML = `<div class="index-wrap">
-    <h1>Documents</h1>
+    <div class="index-head"><h1>Documents</h1>${S.selecting ? '' : tools}</div>
     <p class="sub">${S.docs.length} documents · ${open} open comment${open === 1 ? '' : 's'}</p>
-    <div class="doc-list">${S.docs
+    ${S.selecting ? tools : ''}
+    <div class="doc-list ${S.selecting ? 'selecting' : ''}">${S.docs
       .map(
-        (d) => `<a class="doc-card" href="/d/${encodeURIComponent(d.id)}">
+        (d) => `<a class="doc-card ${S.selected.has(d.id) ? 'selected' : ''}" href="/d/${encodeURIComponent(d.id)}" data-id="${esc(d.id)}">
+          ${S.selecting ? `<input type="checkbox" class="pick" tabindex="-1" ${S.selected.has(d.id) ? 'checked' : ''} aria-label="Select ${esc(d.title)}">` : ''}
           <div>${d.label ? `<span class="label">${esc(d.label)}</span><br>` : ''}<span class="t">${esc(d.title)}</span></div>
           <div class="p">${esc(shortPath(d.path))}</div>
           <div class="meta">${d.open ? `<span class="pill">${d.open} open</span>` : d.resolved ? `<span class="pill dim">${d.resolved} resolved</span>` : ''}<div>${ago(d.mod)}</div></div>
         </a>`,
       )
       .join('')}</div></div>`;
+}
+
+function setSelecting(on) {
+  S.selecting = on;
+  S.selected.clear();
+  S.lastPick = null;
+  renderIndex();
+}
+
+// Removes docs from disk (and their comments) after a confirm listing paths.
+async function deleteDocs(ids) {
+  const docs = S.docs.filter((d) => ids.includes(d.id));
+  if (!docs.length) return false;
+  const list = docs.slice(0, 12).map((d) => `  ${shortPath(d.path)}`).join('\n') + (docs.length > 12 ? `\n  …and ${docs.length - 12} more` : '');
+  const what = docs.length === 1 ? 'this file' : `these ${docs.length} files`;
+  if (!confirm(`Delete ${what} from disk? This can't be undone.\n\n${list}`)) return false;
+  let res;
+  try {
+    res = await api('/api/docs', { method: 'DELETE', body: { ids: docs.map((d) => d.id) } });
+  } catch (err) {
+    toast(`Failed: ${err.message}`);
+    return false;
+  }
+  toast(
+    res.errors?.length
+      ? `Deleted ${res.deleted.length}, ${res.errors.length} failed: ${res.errors[0]}`
+      : `Deleted ${res.deleted.length} file${res.deleted.length === 1 ? '' : 's'}`,
+  );
+  return true;
 }
 
 /* ---------------- document ---------------- */
@@ -204,7 +252,8 @@ async function renderBody() {
   } else {
     content = `<article class="markdown" id="article">${d.html}</article>`;
   }
-  main.innerHTML = `<div class="doc-wrap"><div class="doc-head"><div class="path" title="Click to copy path">${esc(d.path)}</div>${fm}</div>${content}</div>`;
+  main.innerHTML = `<div class="doc-wrap"><div class="doc-head"><div class="path-row"><div class="path" title="Click to copy path">${esc(d.path)}</div>
+    <button class="btn small ghost danger" data-act="del-doc" title="Delete this file from disk">Delete</button></div>${fm}</div>${content}</div>`;
   enhance();
   paintAnchors();
 }
@@ -565,6 +614,12 @@ rail.addEventListener('keydown', (e) => {
 
 async function refreshDocs() {
   S.docs = await api('/api/docs');
+  if (S.doc && !S.docs.some((d) => d.id === S.doc.id)) {
+    // deleted (here or on another device) or gone from disk
+    history.replaceState(null, '', '/');
+    toast('Document was removed');
+    return showIndex();
+  }
   if (S.doc) renderToc();
   else renderIndex();
 }
@@ -639,8 +694,42 @@ selBtn.addEventListener('click', () => {
 
 /* ---------------- document clicks & chrome ---------------- */
 
-main.addEventListener('click', (e) => {
+main.addEventListener('click', async (e) => {
   const act = e.target.closest('[data-act]')?.dataset.act;
+  if (!S.doc) {
+    // index: bulk select
+    if (act === 'select-start') return setSelecting(true);
+    if (act === 'select-cancel') return setSelecting(false);
+    if (act === 'select-all') {
+      if (S.selected.size === S.docs.length) S.selected.clear();
+      else for (const d of S.docs) S.selected.add(d.id);
+      return renderIndex();
+    }
+    if (act === 'select-delete') {
+      if (await deleteDocs([...S.selected])) setSelecting(false);
+      return;
+    }
+    const card = S.selecting && e.target.closest('.doc-card');
+    if (!card) return;
+    e.preventDefault(); // don't navigate while selecting
+    const id = card.dataset.id;
+    const on = !S.selected.has(id);
+    const ids = S.docs.map((d) => d.id);
+    const [a, b] = [ids.indexOf(S.lastPick), ids.indexOf(id)];
+    const range = e.shiftKey && a >= 0 ? ids.slice(Math.min(a, b), Math.max(a, b) + 1) : [id];
+    for (const x of range) on ? S.selected.add(x) : S.selected.delete(x);
+    S.lastPick = id;
+    renderIndex();
+    return;
+  }
+  if (act === 'del-doc') {
+    // the server's "docs" event may already have moved us to the index
+    if ((await deleteDocs([S.doc.id])) && location.pathname !== '/') {
+      history.pushState(null, '', '/');
+      route();
+    }
+    return;
+  }
   if (act === 'copy-code') {
     copy($('pre', e.target.closest('.code-block')).textContent, 'Code copied');
     return;
@@ -693,6 +782,7 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && !e.target.closest('textarea')) {
     selBtn.hidden = true;
     toc.classList.remove('open');
+    if (!S.doc && S.selecting) setSelecting(false);
     if (S.active) {
       S.active = null;
       renderRail();

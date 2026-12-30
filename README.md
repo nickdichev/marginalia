@@ -32,6 +32,9 @@ marginalia comments docs/plans/foo.md                     # dump open threads fo
 - Select text, or hover a block and click **+**, to comment. Files reload live.
 - `marginalia comments` (or the **Copy comments** button) prints open threads
   as `path:line` + quote markdown.
+- **Delete** on a doc, or **Select** on the index (shift-click for ranges),
+  removes the `.md` files from disk along with their comments. It asks to
+  confirm first, and it can't be undone.
 
 ## Configuration
 

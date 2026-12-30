@@ -107,6 +107,17 @@ func (s *Store) Update(path string, fn func(*DocComments) error) (*DocComments, 
 	return dc, os.Rename(tmp, f)
 }
 
+// Delete drops a doc's comment file.
+func (s *Store) Delete(path string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	err := os.Remove(s.file(path))
+	if errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	return err
+}
+
 func newToken() string {
 	b := make([]byte, 6)
 	rand.Read(b)
