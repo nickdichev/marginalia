@@ -36,6 +36,9 @@
         default = marginalia;
       });
 
+      # nixbot builds checks.<system>; the package is the check.
+      checks = forAll (pkgs: { inherit (self.packages.${pkgs.system}) marginalia; });
+
       apps = forAll (pkgs: {
         default = { type = "app"; program = "${self.packages.${pkgs.system}.default}/bin/marginalia"; };
       });
